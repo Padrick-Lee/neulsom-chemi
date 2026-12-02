@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>늘솜케미</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="같은 질문, 각자의 답. 두 사람이 겹치는 곳과 엇갈리는 곳을 카드 한 장으로.">
+<meta property="og:title" content="늘솜케미 — 우리 사이 테스트">
+<meta property="og:description" content="같은 질문 12개에 각자 답하면, 닮은 점과 엇갈리는 점이 카드 한 장으로 나와요.">
+<meta property="og:image" content="https://padrick-lee.github.io/neulsom-chemi/og.png">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 다정하고 가벼운 놀이, 과장 없음
+   IDEA: 두 사람이 각자 쓴 쪽지가 겹쳐 한 장의 카드가 되는 순간
+   PICTURE: 겹치는 두 원(나·너), 겹친 부분은 따뜻한 꿀색 — 닮을수록 더 많이 겹친다
+   COLOUR and TYPE: 코랄(나) · 청록(너) · 꿀색(우리) / Gowun Dodum 제목 + Noto Sans KR 본문
+   LAYOUT: 모바일 한 단, 한 화면에 한 가지 일, 지금 답하는 사람 색 띠가 맨 위 */
+:root{color-scheme:light dark;--bg:light-dark(#fff8f3,#1b1419);--ink:light-dark(#2a1f26,#f6ece9);--mute:light-dark(#7a6870,#b8a6ad);--card:light-dark(#ffffff,#261c23);--line:light-dark(#f0e2da,#3a2d35);--me:#ff7a63;--you:#2bb3a3;--both:#f2a93b;--both-ink:#3b2414;--err:#d93a2b;--who:var(--me)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{height:8px;background:var(--who);transition:background .3s}
+main{max-width:520px;margin:0 auto;padding:24px 18px 56px}
+h1{font:400 clamp(40px,10vw,52px)/1.05 "Gowun Dodum",sans-serif;margin:8px 0 6px;text-wrap:balance}
+h2{font:400 clamp(26px,6.5vw,32px)/1.25 "Gowun Dodum",sans-serif;margin:8px 0 16px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 16px}
+.small{font-size:14px;color:var(--mute)}
+.fig{position:relative;height:200px;margin:8px 0 20px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+label{display:block;font-size:14px;color:var(--mute);margin:14px 0 6px}
+input{width:100%;font:inherit;font-size:16px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:48px}
+input:focus-visible,button:focus-visible{outline:3px solid var(--both);outline-offset:2px}
+button{font:inherit;cursor:pointer;border:0;border-radius:999px;min-height:48px;padding:12px 20px}
+.primary{width:100%;background:var(--ink);color:var(--bg);font-weight:700;margin-top:20px}
+.ghost{background:transparent;color:var(--mute);padding:10px 4px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.notice{margin-top:14px;padding:10px 14px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:14px}
+.prog{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--mute);margin-bottom:18px}
+.bar{flex:1;height:6px;border-radius:9px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--who);transition:width .25s}
+.who{display:inline-block;padding:4px 12px;border-radius:999px;background:var(--who);color:#fff;font-size:14px;font-weight:500}
+.choice{display:block;width:100%;text-align:left;border-radius:18px;padding:18px;margin:12px 0;background:var(--card);color:var(--ink);border:2px solid var(--line);font-size:17px;line-height:1.45}
+.choice b{display:inline-grid;place-items:center;width:28px;height:28px;margin-right:10px;border-radius:50%;background:var(--line);font-size:14px}
+.choice.on{border-color:var(--who)}.choice.on b{background:var(--who);color:#fff}
+.mbti{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.mbti button{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:10px 0;font-weight:500}
+.hand{text-align:center;padding-top:40px}
+.hand .big{font-size:64px;line-height:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:20px}
+.card .fig{height:190px;margin:0 0 6px}
+.type{font:400 clamp(30px,8vw,38px)/1.15 "Gowun Dodum",sans-serif;text-align:center;margin:0}
+.label{text-align:center;color:var(--mute);font-size:14px;margin:6px 0 0}
+.card h3{font-size:14px;color:var(--mute);font-weight:500;margin:18px 0 6px}
+.card ul{margin:0;padding-left:18px}.card li{margin:4px 0}
+.mb{margin-top:14px;padding:12px 14px;border-radius:14px;background:var(--bg);font-size:14px}
+.mb p{margin:2px 0}
+.note{text-align:center;font-size:13px;color:var(--mute);margin:16px 0 0}
+.actions{display:grid;gap:10px;margin-top:18px}
+.actions button{width:100%}
+.alt{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.wide{width:100%;margin-top:12px}
+details.notice summary{cursor:pointer;min-height:32px;font-weight:500}
+input[readonly]{font-size:13px;color:var(--mute);margin-top:6px}
+.msg{font-size:14px;color:var(--mute);text-align:center;min-height:20px;margin-top:8px}
+.err{color:var(--err)}
+@media(prefers-reduced-motion:no-preference){.pop{animation:pop .35s ease-out}@keyframes pop{from{transform:translateY(8px);opacity:0}}}
+</style>
+</head>
+<body>
+<div class="band" id="band"></div>
+<main id="app">
+  <h1>늘솜케미</h1>
+  <p class="sub">불러오는 중…</p>
+</main>
+<script type="module" src="src/ui/main.js"></script>
+</body>
+</html>
