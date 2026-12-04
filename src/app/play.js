@@ -2,7 +2,7 @@
 import { Session } from '../domain/session.js';
 import { encodeInvite, encodeResult } from '../domain/codec.js';
 
-export const startGame = (ports, names) => Session.create({ names, rng: ports.random });
+export const startGame = (ports, names, pack = 'friend') => Session.create({ names, rng: ports.random, pack });
 export const newRound = (ports, session) => session.newQuestions(ports.random);
 export const replay = (session, friendName) => session.replayWithFriend(friendName);
 
@@ -22,7 +22,7 @@ export async function saveCard(ports, result, names) {
 
 // F-07·F-08: 링크 만들기와 숫자 세기. 측정 도구가 없거나 막혀도 앱은 계속 동작한다.
 
-export const EVENTS = Object.freeze({ invite: 'invite-created', friendDone: 'friend-done', detail: 'detail-click' });
+export const EVENTS = Object.freeze({ invite: 'invite-created', friendDone: 'friend-done' });
 
 function count(ports, event) {
   if (typeof ports.count !== 'function') return;
@@ -41,9 +41,4 @@ export function finishFriend(ports, session) {
   if (!d.ok) return d;
   count(ports, EVENTS.friendDone);
   return { ok: true, value: `${ports.baseUrl}#r=${encodeResult(d.value)}` };
-}
-
-export function openDetail(ports) {
-  count(ports, EVENTS.detail);
-  return { ok: true, value: 'coming_soon' };
 }

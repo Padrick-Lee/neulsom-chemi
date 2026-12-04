@@ -30,25 +30,25 @@ console.log('together handoff:', h2());
 btn('넘겨받았어요').click(); btn('건너뛰기').click(); answer('B');
 console.log('together result:', $('.type')?.textContent, '|', $('.label')?.textContent);
 
-// 2) 링크 초대: A 혼자 답 → 링크
+// 2) 링크 초대 (연인팩): A 혼자 답 → 링크
 await open('https://x.test/app/');
+btn('연인').click();
+console.log('pack chip:', $('.chip.on')?.textContent);
 $('#na').value = '지민';
 btn('링크 보내기').click(); btn('INTJ').click(); answer('A');
 console.log('invite screen:', h2());
-btn('친구에게 링크 보내기').click(); await tick();
+btn('링크 보내기').click(); await tick();
 const link = globalThis.copied;
 console.log('invite link:', link.slice(0, 40) + '…', '| msg:', $('.msg')?.textContent);
 
 // 3) 친구가 링크를 연다
 await open(link);
-console.log('landing:', $('.sub')?.textContent.slice(0, 30));
+console.log('landing:', $('.sub')?.textContent.slice(0, 40));
 $('#nf').value = '민수';
 btn('답하러 가기').click(); btn('건너뛰기').click(); answer('B');
 console.log('friend result:', $('.type')?.textContent, '|', $('.label')?.textContent);
 btn('결과 링크').click(); await tick();
 const resultLink = globalThis.copied;
-btn('상세 풀이').click();
-console.log('detail msg:', $('.msg')?.textContent);
 
 // 4) 결과 링크를 A가 연다
 await open(resultLink);

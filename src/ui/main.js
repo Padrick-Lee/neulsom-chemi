@@ -4,11 +4,11 @@ import { getDownloads } from '../adapters/downloads.js';
 import { drawCard } from '../adapters/cardImage.js';
 import { setupMetrics } from '../adapters/metrics.js';
 import { shareLink } from '../adapters/share.js';
-import { startGame, newRound, replay, saveCard, overlapOf, inviteLink, finishFriend, openDetail } from '../app/play.js';
+import { startGame, newRound, replay, saveCard, overlapOf, inviteLink, finishFriend } from '../app/play.js';
 import { Session } from '../domain/session.js';
 import { decodeInvite, decodeResult } from '../domain/codec.js';
 import { buildResult } from '../domain/result.js';
-import { SET_SIZE } from '../domain/questions.js';
+import { SET_SIZE, PACKS, PACK_ORDER, packOf } from '../domain/questions.js';
 
 const ports = { random, drawCard, downloads: null, count: setupMetrics(), baseUrl: location.href.split('#')[0] };
 const app = document.getElementById('app');
@@ -16,6 +16,8 @@ const band = document.getElementById('band');
 const TYPES = ['ISTJ', 'ISFJ', 'INFJ', 'INTJ', 'ISTP', 'ISFP', 'INFP', 'INTP', 'ESTP', 'ESFP', 'ENFP', 'ENTP', 'ESTJ', 'ESFJ', 'ENFJ', 'ENTJ'];
 let session = null;
 let lastNames = ['', ''];
+let pack = 'friend';
+const packLabel = (setIds) => PACKS[packOf(setIds[0])].label;
 let friendLink = null;
 const PRIVACY = '답은 서버에 저장하지 않고 링크 안에만 담겨요. 링크를 받은 사람은 그 안의 답을 볼 수 있어요.';
 
@@ -57,15 +59,18 @@ function startScreen(err = '') {
   const a = h('input', { id: 'na', maxlength: '10', placeholder: '나', autocomplete: 'off' });
   const b = h('input', { id: 'nb', maxlength: '10', placeholder: '너', autocomplete: 'off' });
   a.value = lastNames[0]; b.value = lastNames[1];
+  const chips = h('div', { class: 'chips', role: 'radiogroup', 'aria-label': '관계' },
+    PACK_ORDER.map((p) => h('button', { class: `chip${p === pack ? ' on' : ''}`, role: 'radio', 'aria-checked': String(p === pack),
+      onclick: () => { lastNames = [a.value, b.value]; pack = p; startScreen(); } }, PACKS[p].label)));
   const go = () => {
     lastNames = [a.value, b.value];
-    const r = startGame(ports, lastNames);
+    const r = startGame(ports, lastNames, pack);
     if (!r.ok) return startScreen('별명은 10자까지예요');
     session = r.value; render();
   };
   const goLink = () => {
     lastNames = [a.value, b.value];
-    const r = Session.createSolo({ name: a.value, rng: ports.random });
+    const r = Session.createSolo({ name: a.value, rng: ports.random, pack });
     if (!r.ok) return startScreen('별명은 10자까지예요');
     session = r.value; render();
   };
@@ -73,13 +78,14 @@ function startScreen(err = '') {
     h('h1', {}, '늘솜케미'),
     h('p', { class: 'sub' }, '같은 질문, 각자의 답. 겹치는 곳과 엇갈리는 곳을 카드 한 장으로.'),
     circles(),
+    h('label', {}, '누구와 할까요?'), chips,
     h('label', { for: 'na' }, '내 별명'), a,
     h('p', { class: 'msg err', role: 'alert' }, err),
     h('button', { class: 'primary', onclick: goLink }, '내가 먼저 답하고 친구에게 링크 보내기'),
     h('details', { class: 'notice' }, h('summary', {}, '폰 하나로 지금 같이 하기'),
       h('label', { for: 'nb' }, '같이 할 사람 별명'), b,
       h('button', { class: 'alt wide', onclick: go }, '둘이 번갈아 답하기')),
-    h('p', { class: 'notice' }, '만 19세 이상을 위한 재미 테스트예요. 60개 질문 중 12개가 무작위로 나오고, 두 사람의 답만으로 결과를 만들어요.'),
+    h('p', { class: 'notice' }, '만 19세 이상을 위한 재미 테스트예요. 관계별 질문 중 12개가 무작위로 나오고, 두 사람의 답만으로 결과를 만들어요.'),
   );
 }
 
@@ -135,9 +141,9 @@ function inviteScreen() {
   };
   show(h('div', { class: 'hand' },
     circles(0.1),
-    h('h2', {}, '이제 친구 차례예요'),
-    h('p', { class: 'sub' }, '친구가 같은 질문 12개에 답하면 둘의 결과가 열려요. 친구가 결과 링크를 다시 보내 줄 거예요.'),
-    h('button', { class: 'primary', onclick: send }, '친구에게 링크 보내기')),
+    h('h2', {}, '이제 상대 차례예요'),
+    h('p', { class: 'sub' }, '상대가 같은 질문 12개에 답하면 둘의 결과가 열려요. 상대가 결과 링크를 다시 보내 줄 거예요.'),
+    h('button', { class: 'primary', onclick: send }, '링크 보내기')),
     msg, box,
     h('p', { class: 'notice' }, PRIVACY),
     h('button', { class: 'ghost', onclick: () => { session = null; render(); } }, '처음으로'));
@@ -152,7 +158,7 @@ function landingScreen(inv, err = '') {
     session = r.value; friendLink = null; history.replaceState(null, '', ports.baseUrl); render();
   };
   show(h('h1', {}, '늘솜케미'),
-    h('p', { class: 'sub' }, `${inv.a.name}님이 보낸 우리 사이 테스트예요. 같은 질문 12개에 답하면 둘의 결과가 열려요.`),
+    h('p', { class: 'sub' }, `${inv.a.name}님이 보낸 ${packLabel(inv.setIds)} 케미 테스트예요. 같은 질문 12개에 답하면 둘의 결과가 열려요.`),
     circles(0.35),
     h('label', { for: 'nf' }, '내 별명'), n,
     h('p', { class: 'msg err', role: 'alert' }, err),
@@ -160,20 +166,16 @@ function landingScreen(inv, err = '') {
     h('p', { class: 'notice' }, `만 19세 이상을 위한 재미 테스트예요. ${PRIVACY}`));
 }
 
-function detailButton(msg) {
-  return h('button', { class: 'alt', onclick: () => { openDetail(ports); msg.textContent = '상세 풀이는 준비 중이에요. 곧 열 예정이에요!'; } }, '상세 풀이 보기');
-}
-
 function sharedResultScreen(data) {
   document.documentElement.style.setProperty('--who', 'var(--both)');
   const r = buildResult(data).value;
   const msg = h('p', { class: 'msg', role: 'status' });
-  show(resultCard(r, [data.a.name, data.b.name]),
-    h('div', { class: 'actions' }, detailButton(msg), msg,
+  show(resultCard(r, [data.a.name, data.b.name], packLabel(data.setIds)),
+    h('div', { class: 'actions' }, msg,
       h('button', { class: 'primary', onclick: () => { history.replaceState(null, '', ports.baseUrl); session = null; render(); } }, '나도 다른 친구와 해 보기')));
 }
 
-function resultCard(r, names = session.names) {
+function resultCard(r, names = session.names, setLabel = packLabel(session.setIds)) {
   const [a, b] = names;
   const mb = r.mbti && h('div', { class: 'mb' },
     r.mbti.a && h('p', {}, `${a} · MBTI대로 ${r.mbti.a.matches}/4 — ${r.mbti.a.line}`),
@@ -181,7 +183,7 @@ function resultCard(r, names = session.names) {
   return h('section', { class: 'card', 'aria-label': '결과 카드' },
     circles(overlapOf(r)),
     h('p', { class: 'type' }, r.type),
-    h('p', { class: 'label' }, `${a} × ${b}${r.mbti ? ` · ${r.mbti.label}` : ''}`),
+    h('p', { class: 'label' }, `${setLabel} 케미 · ${a} × ${b}${r.mbti ? ` · ${r.mbti.label}` : ''}`),
     r.same.length ? [h('h3', {}, '닮은 점'), h('ul', {}, r.same.map((t) => h('li', {}, t)))] : null,
     r.diff.length ? [h('h3', {}, '엇갈리는 점'), h('ul', {}, r.diff.map((t) => h('li', {}, t)))] : null,
     !r.same.length && !r.diff.length ? h('p', { class: 'sub' }, '모든 축에서 "비슷한 편"이에요. 크게 부딪힐 데가 없는 사이예요.') : null,
@@ -211,7 +213,6 @@ function resultScreen() {
     resultCard(r),
     h('div', { class: 'actions' },
       back ? h('button', { class: 'primary', onclick: sendBack }, `결과 링크 ${session.names[0]}에게 보내기`) : null,
-      detailButton(msg),
       ports.downloads ? h('button', { class: 'primary', onclick: save }, '이미지로 저장 (9:16)') : h('p', { class: 'small' }, '화면을 캡처해서 공유해 보세요'),
       msg,
       session.mode === 'link' ? null : [

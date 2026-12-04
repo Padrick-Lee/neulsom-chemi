@@ -1,11 +1,11 @@
 // 링크 안에 답을 담기 (F-07). 서버 없이 동작 — 링크를 가진 사람은 내용을 풀어 볼 수 있다(화면에 안내).
-import { POOL } from './questions.js';
+import { ALL } from './questions.js';
 import { isValidSet } from './scoring.js';
 import { parseMbti } from './mbti.js';
 
 const VERSION = 1;
 const MAX_NAME = 10;
-const INDEX = new Map(POOL.map((q, i) => [q.id, i]));
+const INDEX = new Map(ALL.map((q, i) => [q.id, i]));
 const fail = (code) => ({ ok: false, error: { code } });
 
 function toB64url(text) {
@@ -45,7 +45,7 @@ function pack(kind, { setIds, a, b }) {
 function unpack(kind, code) {
   const body = fromB64url(code);
   if (!body || body.invalid || body.v !== VERSION || body.k !== kind || !Array.isArray(body.s)) return fail('INVALID_LINK');
-  const setIds = body.s.map((i) => (Number.isInteger(i) && POOL[i] ? POOL[i].id : null));
+  const setIds = body.s.map((i) => (Number.isInteger(i) && ALL[i] ? ALL[i].id : null));
   if (!isValidSet(setIds)) return fail('INVALID_LINK');
   const a = unpackPerson(body.a);
   if (!a) return fail('INVALID_LINK');

@@ -81,3 +81,17 @@ export const POOL = Object.freeze([
 
 export const PER_AXIS = 2;
 export const SET_SIZE = AXES.length * PER_AXIS;
+
+// 관계별 질문팩 (F-11). 순서를 바꾸지 않는다 — 링크(codec)가 ALL의 위치 번호를 쓴다. 새 팩은 맨 뒤에 붙인다.
+import { COUPLE, FAMILY, WORK } from './questionPacks.js';
+
+export const PACKS = Object.freeze({
+  friend: Object.freeze({ label: '친구', questions: POOL }),
+  couple: Object.freeze({ label: '연인', questions: COUPLE }),
+  family: Object.freeze({ label: '가족', questions: FAMILY }),
+  work: Object.freeze({ label: '직장 동료', questions: WORK }),
+});
+export const PACK_ORDER = Object.freeze(['friend', 'couple', 'family', 'work']);
+export const ALL = Object.freeze(PACK_ORDER.flatMap((p) => PACKS[p].questions));
+const PACK_OF = new Map(PACK_ORDER.flatMap((p) => PACKS[p].questions.map((q) => [q.id, p])));
+export const packOf = (id) => PACK_OF.get(id) || null;

@@ -1,5 +1,5 @@
 // 질문 세트 뽑기 (F-01). 난수는 주입받는다 — 같은 난수면 같은 세트.
-import { AXES, POOL, PER_AXIS } from './questions.js';
+import { AXES, PACKS, PER_AXIS } from './questions.js';
 
 const fail = (code) => ({ ok: false, error: { code } });
 
@@ -14,8 +14,10 @@ function pick(list, n, rng) {
   return arr.slice(0, n);
 }
 
-export function drawSet(rng, { exclude = [] } = {}) {
+export function drawSet(rng, { exclude = [], pack = 'friend' } = {}) {
   if (typeof rng !== 'function') return fail('INVALID_RNG');
+  if (!Object.hasOwn(PACKS, pack)) return fail('INVALID_PACK');
+  const POOL = PACKS[pack].questions;
   const skip = new Set(exclude);
   const chosen = [];
   for (const ax of AXES) {

@@ -1,13 +1,14 @@
 // 채점 규칙 (F-01). 순수 함수 — 화면·저장소·시간을 모른다.
-import { AXES, POOL, PER_AXIS, SET_SIZE } from './questions.js';
+import { AXES, ALL, PER_AXIS, SET_SIZE, packOf } from './questions.js';
 
 const POINT = { A: 1, B: 0 };
-const BY_ID = new Map(POOL.map((q) => [q.id, q]));
+const BY_ID = new Map(ALL.map((q) => [q.id, q]));
 const fail = (code, extra = {}) => ({ ok: false, error: { code, ...extra } });
 
 export function isValidSet(setIds) {
   if (!Array.isArray(setIds) || setIds.length !== SET_SIZE || new Set(setIds).size !== SET_SIZE) return false;
   if (!setIds.every((id) => BY_ID.has(id))) return false;
+  if (new Set(setIds.map(packOf)).size !== 1) return false;
   return AXES.every((ax) => setIds.filter((id) => BY_ID.get(id).axis === ax.id).length === PER_AXIS);
 }
 
