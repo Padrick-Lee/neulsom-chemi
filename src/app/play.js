@@ -1,10 +1,6 @@
 // 유스케이스: 포트(random · image · downloads)를 받아 domain을 조립한다.
-import { Session } from '../domain/session.js';
 import { encodeInvite, encodeResult } from '../domain/codec.js';
 
-export const startGame = (ports, names, pack = 'friend') => Session.create({ names, rng: ports.random, pack });
-export const newRound = (ports, session) => session.newQuestions(ports.random);
-export const replay = (session, friendName) => session.replayWithFriend(friendName);
 
 // 겹침 정도 0~1: 닮은 축 + 비슷한 축의 절반
 export const overlapOf = (result) => (result.sameCount + result.similar / 2) / 6;

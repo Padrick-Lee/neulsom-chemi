@@ -22,13 +22,9 @@ const h2 = () => $('h2')?.textContent;
 const answer = (k) => { for (let i = 0; i < 12; i++) document.querySelectorAll('.choice')[k === 'A' ? 0 : i % 2].click(); };
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
-// 1) 폰 하나로 같이
+// 1) 시작 화면에 '폰 하나로 같이' 없음
 await open('https://x.test/app/');
-$('#na').value = '지민'; $('#nb').value = '민수';
-btn('둘이 번갈아').click(); btn('ENFP').click(); answer('A');
-console.log('together handoff:', h2());
-btn('넘겨받았어요').click(); btn('건너뛰기').click(); answer('B');
-console.log('together result:', $('.type')?.textContent, '|', $('.label')?.textContent);
+console.log('one-phone gone:', !document.body.textContent.includes('폰 하나로'), '| no nb input:', !$('#nb'));
 
 // 2) 링크 초대 (연인팩): A 혼자 답 → 링크
 await open('https://x.test/app/');
@@ -49,10 +45,14 @@ btn('답하러 가기').click(); btn('건너뛰기').click(); answer('B');
 console.log('friend result:', $('.type')?.textContent, '|', $('.label')?.textContent);
 btn('결과 링크').click(); await tick();
 const resultLink = globalThis.copied;
+await tick();
+console.log('friend save button:', !!btn('이미지로 저장'), '| no replay:', !btn('한 번 더'));
 
 // 4) 결과 링크를 A가 연다
 await open(resultLink);
 console.log('shared result:', $('.type')?.textContent, '|', $('.label')?.textContent);
+await tick(); await tick();
+console.log('save button on shared result:', !!btn('이미지로 저장'));
 
 // 5) 깨진 링크
 await open('https://x.test/app/#i=broken');

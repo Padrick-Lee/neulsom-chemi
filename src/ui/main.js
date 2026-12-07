@@ -4,7 +4,7 @@ import { getDownloads } from '../adapters/downloads.js';
 import { drawCard } from '../adapters/cardImage.js';
 import { setupMetrics } from '../adapters/metrics.js';
 import { shareLink } from '../adapters/share.js';
-import { startGame, newRound, replay, saveCard, overlapOf, inviteLink, finishFriend } from '../app/play.js';
+import { saveCard, overlapOf, inviteLink, finishFriend } from '../app/play.js';
 import { Session } from '../domain/session.js';
 import { decodeInvite, decodeResult } from '../domain/codec.js';
 import { buildResult } from '../domain/result.js';
@@ -15,7 +15,7 @@ const app = document.getElementById('app');
 const band = document.getElementById('band');
 const TYPES = ['ISTJ', 'ISFJ', 'INFJ', 'INTJ', 'ISTP', 'ISFP', 'INFP', 'INTP', 'ESTP', 'ESFP', 'ENFP', 'ENTP', 'ESTJ', 'ESFJ', 'ENFJ', 'ENTJ'];
 let session = null;
-let lastNames = ['', ''];
+let lastName = '';
 let pack = 'friend';
 const packLabel = (setIds) => PACKS[packOf(setIds[0])].label;
 let friendLink = null;
@@ -57,19 +57,12 @@ const setWho = (who) => document.documentElement.style.setProperty('--who', who 
 function startScreen(err = '') {
   setWho('a');
   const a = h('input', { id: 'na', maxlength: '10', placeholder: '나', autocomplete: 'off' });
-  const b = h('input', { id: 'nb', maxlength: '10', placeholder: '너', autocomplete: 'off' });
-  a.value = lastNames[0]; b.value = lastNames[1];
+  a.value = lastName;
   const chips = h('div', { class: 'chips', role: 'radiogroup', 'aria-label': '관계' },
     PACK_ORDER.map((p) => h('button', { class: `chip${p === pack ? ' on' : ''}`, role: 'radio', 'aria-checked': String(p === pack),
-      onclick: () => { lastNames = [a.value, b.value]; pack = p; startScreen(); } }, PACKS[p].label)));
-  const go = () => {
-    lastNames = [a.value, b.value];
-    const r = startGame(ports, lastNames, pack);
-    if (!r.ok) return startScreen('별명은 10자까지예요');
-    session = r.value; render();
-  };
+      onclick: () => { lastName = a.value; pack = p; startScreen(); } }, PACKS[p].label)));
   const goLink = () => {
-    lastNames = [a.value, b.value];
+    lastName = a.value;
     const r = Session.createSolo({ name: a.value, rng: ports.random, pack });
     if (!r.ok) return startScreen('별명은 10자까지예요');
     session = r.value; render();
@@ -82,9 +75,6 @@ function startScreen(err = '') {
     h('label', { for: 'na' }, '내 별명'), a,
     h('p', { class: 'msg err', role: 'alert' }, err),
     h('button', { class: 'primary', onclick: goLink }, '내가 먼저 답하고 친구에게 링크 보내기'),
-    h('details', { class: 'notice' }, h('summary', {}, '폰 하나로 지금 같이 하기'),
-      h('label', { for: 'nb' }, '같이 할 사람 별명'), b,
-      h('button', { class: 'alt wide', onclick: go }, '둘이 번갈아 답하기')),
     h('p', { class: 'notice' }, '만 19세 이상을 위한 재미 테스트예요. 관계별 질문 중 12개가 무작위로 나오고, 두 사람의 답만으로 결과를 만들어요.'),
   );
 }
@@ -117,16 +107,6 @@ function questionScreen() {
     ['A', 'B'].map((k) => h('button', { class: `choice${prev === k ? ' on' : ''}`, onclick: () => choose(k) }, h('b', {}, k), k === 'A' ? q.a : q.b)),
     i > 0 ? h('button', { class: 'ghost', onclick: () => { session.back(); render(); } }, '← 이전 질문') : null,
   );
-}
-
-function handoffScreen() {
-  setWho('b');
-  const [a, b] = session.names;
-  show(h('div', { class: 'hand' },
-    circles(0.2),
-    h('h2', {}, `이제 ${b} 차례예요`),
-    h('p', { class: 'sub' }, `${a}의 답은 결과에서 함께 공개돼요. 폰을 넘겨주세요.`),
-    h('button', { class: 'primary', onclick: () => { session.handoffDone(); render(); } }, '넘겨받았어요')));
 }
 
 function inviteScreen() {
@@ -171,7 +151,7 @@ function sharedResultScreen(data) {
   const r = buildResult(data).value;
   const msg = h('p', { class: 'msg', role: 'status' });
   show(resultCard(r, [data.a.name, data.b.name], packLabel(data.setIds)),
-    h('div', { class: 'actions' }, msg,
+    h('div', { class: 'actions' }, saveButton(r, [data.a.name, data.b.name], msg), msg,
       h('button', { class: 'primary', onclick: () => { history.replaceState(null, '', ports.baseUrl); session = null; render(); } }, '나도 다른 친구와 해 보기')));
 }
 
@@ -191,20 +171,22 @@ function resultCard(r, names = session.names, setLabel = packLabel(session.setId
     h('p', { class: 'note' }, r.note));
 }
 
+function saveButton(r, names, msg) {
+  if (!ports.downloads) return h('p', { class: 'small' }, '화면을 캡처해서 공유해 보세요');
+  const save = async () => {
+    msg.textContent = '이미지를 만드는 중…';
+    const x = await saveCard(ports, r, names);
+    msg.textContent = x.ok ? '저장했어요' : x.error.code === 'declined' ? '저장을 취소했어요' : '여기서는 저장이 안 돼요. 화면을 캡처해 주세요';
+  };
+  return h('button', { class: 'alt', onclick: save }, '이미지로 저장 (9:16)');
+}
+
 function resultScreen() {
   setWho('a');
   document.documentElement.style.setProperty('--who', 'var(--both)');
   const r = session.result().value;
   const msg = h('p', { class: 'msg', role: 'status' });
-  const friend = h('input', { maxlength: '10', placeholder: '새 친구 별명', 'aria-label': '새 친구 별명' });
-  const again = () => { const x = replay(session, friend.value); if (!x.ok) { msg.textContent = '별명은 10자까지예요'; return; } session = x.value; render(); };
-  const fresh = () => { const x = newRound(ports, session); if (x.ok) { session = x.value; render(); } };
-  const save = async () => {
-    msg.textContent = '이미지를 만드는 중…';
-    const x = await saveCard(ports, r, session.names);
-    msg.textContent = x.ok ? '저장했어요' : x.error.code === 'declined' ? '저장을 취소했어요' : '여기서는 저장이 안 돼요. 화면을 캡처해 주세요';
-  };
-  const back = session.mode === 'link' ? (friendLink ||= finishFriend(ports, session).value) : null;
+  const back = (friendLink ||= finishFriend(ports, session).value);
   const sendBack = async () => {
     const how = await shareLink(back, `우리 늘솜케미 결과: ${r.type}`);
     msg.textContent = how === 'shared' ? '보냈어요' : how === 'copied' ? '결과 링크를 복사했어요' : how === 'cancelled' ? '' : '링크 복사가 안 돼요. 화면을 캡처해 보내 주세요';
@@ -212,14 +194,10 @@ function resultScreen() {
   show(
     resultCard(r),
     h('div', { class: 'actions' },
-      back ? h('button', { class: 'primary', onclick: sendBack }, `결과 링크 ${session.names[0]}에게 보내기`) : null,
-      ports.downloads ? h('button', { class: 'primary', onclick: save }, '이미지로 저장 (9:16)') : h('p', { class: 'small' }, '화면을 캡처해서 공유해 보세요'),
+      h('button', { class: 'primary', onclick: sendBack }, `결과 링크 ${session.names[0]}에게 보내기`),
+      saveButton(r, session.names, msg),
       msg,
-      session.mode === 'link' ? null : [
-        h('h3', { class: 'small' }, `${session.names[0]}의 답 그대로, 같은 질문으로`),
-        h('div', { class: 'row' }, friend, h('button', { class: 'alt', onclick: again }, '다른 친구와 한 번 더')),
-        h('button', { class: 'alt', onclick: fresh }, '새 질문으로 다시')],
-      h('button', { class: 'ghost', onclick: () => { session = null; render(); } }, session.mode === 'link' ? '나도 친구 초대하기' : '처음으로')));
+      h('button', { class: 'ghost', onclick: () => { session = null; render(); } }, '나도 친구 초대하기')));
 }
 
 function render() {
@@ -227,7 +205,6 @@ function render() {
   const s = session.state;
   if (s === 'mbtiA' || s === 'mbtiB') return mbtiScreen();
   if (s === 'answerA' || s === 'answerB') return questionScreen();
-  if (s === 'handoff') return handoffScreen();
   if (s === 'invite') return inviteScreen();
   return resultScreen();
 }
@@ -244,4 +221,4 @@ function boot() {
 }
 
 boot();
-getDownloads().then((d) => { ports.downloads = d; if (session && session.state === 'result') render(); });
+getDownloads().then((d) => { ports.downloads = d; if (session && session.state === 'result') render(); else if (/^#r=/.test(location.hash)) boot(); });
