@@ -9,8 +9,8 @@ export async function saveCard(ports, result, names) {
   if (!ports.downloads) return { ok: false, error: { code: 'unavailable' } };
   try {
     const blob = await ports.drawCard({ result, names, overlap: overlapOf(result) });
-    await ports.downloads.save({ filename: `늘솜케미-${names[0]}-${names[1]}.png`, data: blob });
-    return { ok: true };
+    const res = await ports.downloads.save({ filename: `늘솜케미-${names[0]}-${names[1]}.png`, data: blob });
+    return { ok: true, value: (res && res.status) || 'saved' };
   } catch (err) {
     return { ok: false, error: { code: err && err.code ? err.code : 'failed', message: String(err && err.message) } };
   }

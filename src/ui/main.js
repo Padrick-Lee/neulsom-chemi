@@ -189,7 +189,7 @@ function saveButton(r, names, msg) {
   const save = async () => {
     msg.textContent = '이미지를 만드는 중…';
     const x = await saveCard(ports, r, names);
-    msg.textContent = x.ok ? '저장했어요' : x.error.code === 'declined' ? '저장을 취소했어요' : '여기서는 저장이 안 돼요. 화면을 캡처해 주세요';
+    msg.textContent = x.ok ? (x.value === 'shown' ? '이미지를 길게 눌러 저장해 주세요' : '저장했어요') : x.error.code === 'declined' ? '저장을 취소했어요' : '여기서는 저장이 안 돼요. 화면을 캡처해 주세요';
   };
   return h('button', { class: 'alt', onclick: save }, '이미지로 저장 (9:16)');
 }
