@@ -4,12 +4,15 @@ import { drawSet } from './questionSet.js';
 import { parseMbti } from './mbti.js';
 import { buildResult } from './result.js';
 import { isValidSet } from './scoring.js';
+import { cleanNote } from './note.js';
 
 const BY_ID = new Map(ALL.map((q) => [q.id, q]));
 const MAX_NAME = 10;
 const ok = (value) => ({ ok: true, value });
 const fail = (code) => ({ ok: false, error: { code } });
 const blank = () => Array(SET_SIZE).fill(null);
+const person = (name, mbti = null) => ({ name, mbti, answers: blank(), notes: blank() });
+const copy = (p) => ({ name: p.name, mbti: p.mbti, answers: [...p.answers], notes: [...(p.notes || blank())] });
 
 function cleanName(raw, fallback) {
   const v = String(raw ?? '').trim();
@@ -34,7 +37,7 @@ export class Session {
     if (!nb.ok) return nb;
     const d = drawSet(rng, { exclude, pack });
     if (!d.ok) return d;
-    const people = { a: { name: na.value, mbti: null, answers: blank() }, b: { name: nb.value, mbti: null, answers: blank() } };
+    const people = { a: person(na.value), b: person(nb.value) };
     return ok(new Session(d.value, people, 'mbtiA'));
   }
 
@@ -43,7 +46,7 @@ export class Session {
     const r = Session.create({ names: [name, ''], rng, pack });
     if (!r.ok) return r;
     const s = r.value;
-    return ok(new Session(s.setIds, { a: { name: s.names[0], mbti: null, answers: blank() }, b: { name: '너', mbti: null, answers: blank() } }, 'mbtiA', 'solo'));
+    return ok(new Session(s.setIds, { a: person(s.names[0]), b: person('너') }, 'mbtiA', 'solo'));
   }
 
   // 링크를 받은 친구: A의 답은 그대로, B만 답한다
@@ -51,8 +54,7 @@ export class Session {
     if (!invite || !isValidSet(invite.setIds) || !invite.a) return fail('INVALID_LINK');
     const n = cleanName(friendName, '너');
     if (!n.ok) return n;
-    const a = { name: invite.a.name, mbti: invite.a.mbti, answers: [...invite.a.answers] };
-    return ok(new Session([...invite.setIds], { a, b: { name: n.value, mbti: null, answers: blank() } }, 'mbtiB', 'link'));
+    return ok(new Session([...invite.setIds], { a: copy(invite.a), b: person(n.value) }, 'mbtiB', 'link'));
   }
 
   get mode() { return this.#mode; }
@@ -65,6 +67,7 @@ export class Session {
   answersOf(who) { return [...this.#people[who].answers]; }
   mbtiOf(who) { return this.#people[who].mbti; }
   answerAt(i) { return this.#people[this.current].answers[i]; }
+  noteAt(i) { return this.#people[this.current].notes[i]; }
   currentQuestion() { return BY_ID.get(this.#set[this.#index]); }
 
   setMbti(input) {
@@ -77,10 +80,18 @@ export class Session {
     return ok(this.#state);
   }
 
-  answer(choice) {
+  answer(choice, note) {
     if (this.#state !== 'answerA' && this.#state !== 'answerB') return fail('WRONG_STATE');
-    if (choice !== 'A' && choice !== 'B') return fail('INVALID_ANSWER');
-    this.#people[this.current].answers[this.#index] = choice;
+    if (choice !== 'A' && choice !== 'B' && choice !== 'O') return fail('INVALID_ANSWER');
+    let text = null;
+    if (choice === 'O') {
+      const n = cleanNote(note);
+      if (!n.ok) return n;
+      text = n.value;
+    }
+    const p = this.#people[this.current];
+    p.answers[this.#index] = choice;
+    p.notes[this.#index] = text;
     this.#index += 1;
     if (this.#index === SET_SIZE) {
       if (this.#state === 'answerB') this.#state = 'result';
@@ -104,13 +115,11 @@ export class Session {
 
   inviteData() {
     if (this.#state !== 'invite') return fail('WRONG_STATE');
-    const a = this.#people.a;
-    return ok({ setIds: [...this.#set], a: { name: a.name, mbti: a.mbti, answers: [...a.answers] } });
+    return ok({ setIds: [...this.#set], a: copy(this.#people.a) });
   }
 
   resultData() {
     if (this.#state !== 'result') return fail('WRONG_STATE');
-    const copy = (p) => ({ name: p.name, mbti: p.mbti, answers: [...p.answers] });
     return ok({ setIds: [...this.#set], a: copy(this.#people.a), b: copy(this.#people.b) });
   }
 
@@ -123,15 +132,14 @@ export class Session {
     if (this.#state !== 'result') return fail('WRONG_STATE');
     const n = cleanName(name, '너');
     if (!n.ok) return n;
-    const a = { ...this.#people.a, answers: [...this.#people.a.answers] };
-    return ok(new Session([...this.#set], { a, b: { name: n.value, mbti: null, answers: blank() } }, 'handoff'));
+    return ok(new Session([...this.#set], { a: copy(this.#people.a), b: person(n.value) }, 'handoff'));
   }
 
   newQuestions(rng) {
     if (this.#state !== 'result') return fail('WRONG_STATE');
     const d = drawSet(rng, { exclude: this.#set, pack: this.pack });
     if (!d.ok) return d;
-    const keep = (p) => ({ name: p.name, mbti: p.mbti, answers: blank() });
+    const keep = (p) => person(p.name, p.mbti);
     return ok(new Session(d.value, { a: keep(this.#people.a), b: keep(this.#people.b) }, 'answerA'));
   }
 }

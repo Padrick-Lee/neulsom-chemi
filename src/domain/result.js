@@ -2,6 +2,22 @@
 import { axisScores, compare, relationType } from './scoring.js';
 import { sameLine, diffLine } from './phrases.js';
 import { mbtiCheck } from './mbti.js';
+import { ALL } from './questions.js';
+
+const BY_ID = new Map(ALL.map((q) => [q.id, q]));
+const MAX_OTHERS = 3;
+
+// 기타(직접 쓰기)가 있는 문항: 질문과 두 사람의 답을 나란히
+function othersOf(setIds, a, b) {
+  const text = (p, i, q) => (p.answers[i] === 'O' ? (p.notes || [])[i] : p.answers[i] === 'A' ? q.a : q.b);
+  const out = [];
+  setIds.forEach((id, i) => {
+    if (a.answers[i] !== 'O' && b.answers[i] !== 'O') return;
+    const q = BY_ID.get(id);
+    out.push({ situation: q.situation, a: text(a, i, q), b: text(b, i, q) });
+  });
+  return out.slice(0, MAX_OTHERS);
+}
 
 export const NOTE = '재미로 보는 테스트 · 두 사람의 답으로 만든 결과';
 const MAX_SAME = 2;
@@ -41,6 +57,7 @@ export function buildResult({ setIds, a, b }) {
       same: sames.slice(0, MAX_SAME).map((x) => sameLine(x.axis, x.a)),
       diff: diffs.slice(0, MAX_DIFF).map((x) => (x.a > x.b ? diffLine(x.axis, a.name, b.name) : diffLine(x.axis, b.name, a.name))),
       mbti: mbtiBlock(a, b, ra.value, rb.value),
+      others: othersOf(setIds, a, b),
       note: NOTE,
     },
   };

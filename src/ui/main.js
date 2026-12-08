@@ -9,6 +9,7 @@ import { Session } from '../domain/session.js';
 import { decodeInvite, decodeResult } from '../domain/codec.js';
 import { buildResult } from '../domain/result.js';
 import { SET_SIZE, PACKS, PACK_ORDER, packOf } from '../domain/questions.js';
+import { MAX_NOTE } from '../domain/note.js';
 
 const ports = { random, drawCard, downloads: null, count: setupMetrics(), baseUrl: location.href.split('#')[0] };
 const app = document.getElementById('app');
@@ -100,11 +101,19 @@ function questionScreen() {
   const q = session.currentQuestion();
   const prev = session.answerAt(i);
   const choose = (v) => { session.answer(v); render(); };
+  const field = h('input', { id: 'other', maxlength: String(MAX_NOTE), placeholder: '내 답을 직접 써 주세요 (40자까지)', autocomplete: 'off', 'aria-label': '기타 답' });
+  field.value = prev === 'O' ? session.noteAt(i) : '';
+  const err = h('p', { class: 'msg err', role: 'alert' });
+  const submit = () => { const x = session.answer('O', field.value); if (!x.ok) { err.textContent = '한 글자 이상, 40자까지 써 주세요'; return; } render(); };
+  field.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
+  const otherBox = h('div', { class: `other${prev === 'O' ? '' : ' hidden'}` }, field, h('button', { class: 'alt', onclick: submit }, '이 답으로'), err);
+  const openOther = h('button', { class: `choice${prev === 'O' ? ' on' : ''}`, onclick: () => { otherBox.classList.remove('hidden'); field.focus(); } }, h('b', {}, 'C'), '기타 — 직접 쓰기');
   show(
     h('div', { class: 'prog' }, h('span', { class: 'who' }, session.names[who === 'a' ? 0 : 1]),
       h('div', { class: 'bar' }, h('i', { style: `width:${(i / SET_SIZE) * 100}%` })), `${i + 1}/${SET_SIZE}`),
     h('h2', {}, q.situation),
     ['A', 'B'].map((k) => h('button', { class: `choice${prev === k ? ' on' : ''}`, onclick: () => choose(k) }, h('b', {}, k), k === 'A' ? q.a : q.b)),
+    openOther, otherBox,
     i > 0 ? h('button', { class: 'ghost', onclick: () => { session.back(); render(); } }, '← 이전 질문') : null,
   );
 }
@@ -166,6 +175,10 @@ function resultCard(r, names = session.names, setLabel = packLabel(session.setId
     h('p', { class: 'label' }, `${setLabel} 케미 · ${a} × ${b}${r.mbti ? ` · ${r.mbti.label}` : ''}`),
     r.same.length ? [h('h3', {}, '닮은 점'), h('ul', {}, r.same.map((t) => h('li', {}, t)))] : null,
     r.diff.length ? [h('h3', {}, '엇갈리는 점'), h('ul', {}, r.diff.map((t) => h('li', {}, t)))] : null,
+    r.others.length ? [h('h3', {}, '직접 쓴 답'), h('div', { class: 'others' }, r.others.map((o) => h('div', { class: 'oq' },
+      h('p', { class: 'oqs' }, o.situation),
+      h('p', {}, h('b', { class: 'me' }, a), ' ', o.a),
+      h('p', {}, h('b', { class: 'you' }, b), ' ', o.b))))] : null,
     !r.same.length && !r.diff.length ? h('p', { class: 'sub' }, '모든 축에서 "비슷한 편"이에요. 크게 부딪힐 데가 없는 사이예요.') : null,
     mb,
     h('p', { class: 'note' }, r.note));

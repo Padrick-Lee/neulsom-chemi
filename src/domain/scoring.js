@@ -1,7 +1,7 @@
 // 채점 규칙 (F-01). 순수 함수 — 화면·저장소·시간을 모른다.
 import { AXES, ALL, PER_AXIS, SET_SIZE, packOf } from './questions.js';
 
-const POINT = { A: 1, B: 0 };
+const POINT = { A: 1, B: 0, O: 0.5 }; // O = 기타(직접 쓰기) → 반반
 const BY_ID = new Map(ALL.map((q) => [q.id, q]));
 const fail = (code, extra = {}) => ({ ok: false, error: { code, ...extra } });
 
@@ -27,15 +27,15 @@ export function axisScores(setIds, answers) {
   return { ok: true, value };
 }
 
-const validScores = (s) => s && AXES.every((ax) => Number.isInteger(s[ax.id]) && s[ax.id] >= 0 && s[ax.id] <= 2);
-const KIND = ['same', 'similar', 'diff'];
+const validScores = (s) => s && AXES.every((ax) => Number.isInteger(s[ax.id] * 2) && s[ax.id] >= 0 && s[ax.id] <= 2);
+const kindOf = (d) => (d === 0 ? 'same' : d >= 1.5 ? 'diff' : 'similar');
 
 export function compare(scoresA, scoresB) {
   if (!validScores(scoresA) || !validScores(scoresB)) return fail('INVALID_SCORES');
   const value = AXES.map((ax) => {
     const a = scoresA[ax.id];
     const b = scoresB[ax.id];
-    return { axis: ax.id, kind: KIND[Math.abs(a - b)], a, b };
+    return { axis: ax.id, kind: kindOf(Math.abs(a - b)), a, b };
   });
   return { ok: true, value };
 }

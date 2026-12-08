@@ -2,6 +2,7 @@
 import { ALL } from './questions.js';
 import { isValidSet } from './scoring.js';
 import { parseMbti } from './mbti.js';
+import { cleanNote } from './note.js';
 
 const VERSION = 1;
 const MAX_NAME = 10;
@@ -25,15 +26,33 @@ function fromB64url(code) {
   }
 }
 
-const packPerson = (p) => [p.name, p.mbti || '', p.answers.join('')];
+const packPerson = (p) => {
+  const base = [p.name, p.mbti || '', p.answers.join('')];
+  return p.notes && p.notes.some((n) => n !== null) ? [...base, p.notes] : base;
+};
+
+// 기타 글: 답이 O인 자리에만, 다른 자리는 null. 예전 링크(글 없음)는 O가 없어야 한다.
+function unpackNotes(raw, answers) {
+  if (raw === undefined) return answers.includes('O') ? null : Array(answers.length).fill(null);
+  if (!Array.isArray(raw) || raw.length !== answers.length) return null;
+  const out = [];
+  for (let i = 0; i < raw.length; i++) {
+    if (answers[i] !== 'O') { if (raw[i] !== null) return null; out.push(null); continue; }
+    const n = cleanNote(raw[i]);
+    if (!n.ok || n.value !== raw[i]) return null;
+    out.push(n.value);
+  }
+  return out;
+}
 
 function unpackPerson(arr) {
-  if (!Array.isArray(arr) || arr.length !== 3) return null;
-  const [name, mbti, answers] = arr;
+  if (!Array.isArray(arr) || (arr.length !== 3 && arr.length !== 4)) return null;
+  const [name, mbti, answers, rawNotes] = arr;
   if (typeof name !== 'string' || !name.trim() || [...name].length > MAX_NAME) return null;
   const m = parseMbti(mbti);
-  if (!m.ok || typeof answers !== 'string' || !/^[AB]{12}$/.test(answers)) return null;
-  return { name, mbti: m.value, answers: [...answers] };
+  if (!m.ok || typeof answers !== 'string' || !/^[ABO]{12}$/.test(answers)) return null;
+  const notes = unpackNotes(rawNotes, [...answers]);
+  return notes ? { name, mbti: m.value, answers: [...answers], notes } : null;
 }
 
 function pack(kind, { setIds, a, b }) {

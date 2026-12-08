@@ -15,7 +15,7 @@ export function withTopic(name) {
   return name + (hasBatchim ? '은' : '는');
 }
 
-export const sameLine = (axis, score) => PHRASES[axis].same[score];
+export const sameLine = (axis, score) => PHRASES[axis].same[score < 0.75 ? 0 : score > 1.25 ? 2 : 1];
 
 export function diffLine(axis, highName, lowName) {
   return PHRASES[axis].diff.replace('{X}', withTopic(highName)).replace('{Y}', withTopic(lowName));
