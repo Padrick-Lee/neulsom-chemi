@@ -187,14 +187,17 @@ function resultScreen() {
   const r = session.result().value;
   const msg = h('p', { class: 'msg', role: 'status' });
   const back = (friendLink ||= finishFriend(ports, session).value);
+  const a = session.names[0];
+  const nudge = h('p', { class: 'nudge', role: 'status' }, `${a}님은 아직 결과를 못 봤어요. 결과 링크를 보내 줘야 같이 볼 수 있어요.`);
   const sendBack = async () => {
     const how = await shareLink(back, `우리 늘솜케미 결과: ${r.type}`);
-    msg.textContent = how === 'shared' ? '보냈어요' : how === 'copied' ? '결과 링크를 복사했어요' : how === 'cancelled' ? '' : '링크 복사가 안 돼요. 화면을 캡처해 보내 주세요';
+    if (how === 'shared' || how === 'copied') nudge.textContent = how === 'shared' ? `보냈어요! 이제 ${a}님도 같은 결과를 볼 수 있어요.` : `결과 링크를 복사했어요. ${a}님에게 카톡으로 붙여 넣어 주세요.`;
+    else if (how === 'manual') msg.textContent = '링크 복사가 안 돼요. 화면을 캡처해 보내 주세요';
   };
   show(
+    h('div', { class: 'sendback' }, nudge, h('button', { class: 'primary', onclick: sendBack }, `결과 링크 ${a}에게 보내기`)),
     resultCard(r),
     h('div', { class: 'actions' },
-      h('button', { class: 'primary', onclick: sendBack }, `결과 링크 ${session.names[0]}에게 보내기`),
       saveButton(r, session.names, msg),
       msg,
       h('button', { class: 'ghost', onclick: () => { session = null; render(); } }, '나도 친구 초대하기')));
